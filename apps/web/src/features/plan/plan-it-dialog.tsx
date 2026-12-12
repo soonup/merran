@@ -15,8 +15,13 @@ import { Spinner } from "@/components/ui/spinner"
 
 import { formatDay, formatWeek } from "./format"
 import { PlanWeekPicker, type Destination } from "./plan-week-picker"
-import { useHouseholdClock } from "./queries"
+import { useHouseholdClock, type Meal } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
+
+/** Where a recipe usually goes: today's dinner, or the household's first meal. */
+function usualDestination(today: string, meal: Meal): Destination {
+  return { date: today, anyDay: false, meal }
+}
 
 /**
  * Putting the recipe on the plan from its page, as it's shown there: its
@@ -39,9 +44,22 @@ export function PlanItDialog({
   const { t, i18n } = useTranslation()
   const clock = useHouseholdClock()
   const actions = usePlanActions()
-  const [destination, setDestination] = React.useState<Destination | null>(null)
+  const usualMeal = clock.meals.includes("dinner") ? "dinner" : clock.meals[0]!
+  const [destination, setDestination] = React.useState<Destination | null>(() =>
+    usualDestination(clock.today, usualMeal)
+  )
   const [busy, setBusy] = React.useState(false)
   const [weekCount, setWeekCount] = React.useState(2)
+
+  // Each time it opens, start again from the usual slot, so the one picked
+  // last time isn't planned again by mistake, and Plan it stays one click
+  // for tonight's dinner.
+  React.useEffect(() => {
+    if (!open) return
+    setDestination(usualDestination(clock.today, usualMeal))
+    setWeekCount(2)
+  }, [open, clock.today, usualMeal])
+
   const weeks = Array.from({ length: weekCount }, (_, index) =>
     addDays(clock.thisWeek, index * 7)
   )

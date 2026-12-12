@@ -16,6 +16,10 @@ import type { When } from "./when"
 
 export type Destination = When & { meal: Meal }
 
+/**
+ * One week of the plan in Plan it: its any-day pool first, then each day
+ * from today, with what's already planned in every meal's slot to pick from.
+ */
 export function PlanWeekPicker({
   week,
   today,
@@ -73,6 +77,7 @@ export function PlanWeekPicker({
   )
 }
 
+/** A day, or the week's pool, as a button per meal showing its dishes. */
 function MealSlotRow({
   today,
   when,

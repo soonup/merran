@@ -27,6 +27,7 @@ import type { Meal, PlanEntry } from "./queries"
 export const PLAN_CARD_FRAME =
   "@container grid min-w-0 grid-cols-1 gap-3.5 rounded-3xl border bg-card p-5 text-card-foreground md:px-6"
 
+/** A day's name and date, and Today on today: shared with Plan it's week preview. */
 export function PlanDayHeading({
   day,
   today,

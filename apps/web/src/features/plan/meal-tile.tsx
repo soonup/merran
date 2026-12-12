@@ -63,6 +63,7 @@ export function cookSearch(entry: PlanEntry) {
 export const servingsOf = (entry: PlanEntry) =>
   entry.servings ?? entry.recipe?.servings ?? null
 
+/** A planned meal's photo, or a pot (a recipe) or a note when it has none. */
 export function MealThumbnail({ entry }: { entry: PlanEntry }) {
   if (entry.recipe?.thumb) {
     return (
