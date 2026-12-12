@@ -10,6 +10,7 @@ import {
 import {
   useQueries,
   useQuery,
+  useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query"
 import * as React from "react"
@@ -47,10 +48,14 @@ type Span = {
   slots: CalendarOverrides
 }
 
-/** The first day of each fortnight from this week, enough to reach `day`. */
-function spansTo(start: string, day: string, count = 0) {
-  const needed = Math.floor(daysBetween(start, day) / SPAN) + 1
-  return Math.max(needed, count, 1)
+/** Fortnights from this week on, enough to reach `day`. */
+function spansTo(start: string, day: string) {
+  return Math.max(Math.floor(daysBetween(start, day) / SPAN) + 1, 1)
+}
+
+/** Fortnights before this week, enough to reach `day`. */
+function spansBefore(start: string, day: string) {
+  return Math.max(Math.ceil(daysBetween(day, start) / SPAN), 0)
 }
 
 /**
@@ -99,22 +104,27 @@ function showDay(
 }
 
 /**
- * The plan as one scroll, from this week on: planning is for what's ahead,
- * so earlier weeks stay in Week view. Meals come from the same cached
- * ranges as Week view's, so a move shows at once in both.
+ * The plan as one scroll. It starts with this week, since planning is for
+ * what's ahead, and loads earlier weeks only when asked. Meals come from the
+ * same cached ranges as Week view's, so a move shows at once in both.
  */
 export function PlanAgenda({ week: asked }: { week?: string }) {
   const { t } = useTranslation()
   const clock = useHouseholdClock()
   const start = clock.thisWeek
-  // A day already past (a recipe opened from Week view) opens at today.
-  const target = asked && asked >= clock.today ? asked : clock.today
+  // This week's past days are folded away, so one of those opens at today.
+  const target =
+    asked && (asked < start || asked >= clock.today) ? asked : clock.today
   const usualMeal = clock.meals.includes("dinner") ? "dinner" : clock.meals[0]!
   const mobile = useIsMobile()
   const contentRef = React.useRef<HTMLDivElement>(null)
   const actionsRef = React.useRef<HTMLDivElement>(null)
   const positioned = React.useRef(false)
+  const queryClient = useQueryClient()
   const [spanCount, setSpanCount] = React.useState(() => spansTo(start, target))
+  const [earlier, setEarlier] = React.useState(() => spansBefore(start, target))
+  const [loadingEarlier, setLoadingEarlier] = React.useState(false)
+  const keepInPlace = React.useRef<{ day: string; top: number } | null>(null)
   const [adding, setAdding] = React.useState<Slot | null>(null)
   const [visibleDay, setVisibleDay] = React.useState(target)
   const [selectionWeek, setSelectionWeek] = React.useState<string>()
@@ -125,10 +135,10 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
 
   const froms = React.useMemo(
     () =>
-      Array.from({ length: spanCount }, (_, index) =>
-        addDays(start, index * SPAN)
+      Array.from({ length: earlier + spanCount }, (_, index) =>
+        addDays(start, (index - earlier) * SPAN)
       ),
-    [start, spanCount]
+    [start, earlier, spanCount]
   )
   const plans = useQueries({
     queries: froms.map((from) => planQuery(from, addDays(from, SPAN - 1))),
@@ -221,8 +231,50 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
 
   // The next fortnight loads as the end comes near.
   const loadMore = React.useCallback(() => {
-    setSpanCount((count) => (spans.length === count ? count + 1 : count))
-  }, [spans.length])
+    if (spans.length === froms.length) setSpanCount((count) => count + 1)
+  }, [spans.length, froms.length])
+
+  // The fortnight before loads when asked, and once its meals are in, so the
+  // list never empties while it loads. What's on screen stays where it is.
+  async function loadEarlier() {
+    const from = addDays(froms[0]!, -SPAN)
+    const to = addDays(from, SPAN - 1)
+    setLoadingEarlier(true)
+    try {
+      await Promise.all([
+        queryClient.ensureQueryData(planQuery(from, to)),
+        queryClient
+          .ensureQueryData(calendarSlotTimesQuery(from, to))
+          .catch(() => undefined),
+      ])
+    } catch {
+      return
+    } finally {
+      setLoadingEarlier(false)
+    }
+    const first =
+      contentRef.current?.querySelector<HTMLElement>("[data-agenda-date]")
+    if (first?.dataset.agendaDate) {
+      keepInPlace.current = {
+        day: first.dataset.agendaDate,
+        top: first.getBoundingClientRect().top,
+      }
+    }
+    setEarlier((count) => count + 1)
+  }
+
+  React.useLayoutEffect(() => {
+    const kept = keepInPlace.current
+    const content = contentRef.current
+    if (!kept || !content) return
+    keepInPlace.current = null
+    const row = content.querySelector(
+      `[data-agenda-date="${CSS.escape(kept.day)}"]`
+    )
+    const root = scrollRoot(content, mobile)
+    if (row && root)
+      root.scrollTop += row.getBoundingClientRect().top - kept.top
+  }, [spans, mobile])
   const observeEnd = React.useCallback(
     (end: HTMLDivElement | null) => {
       if (!end) return
@@ -280,6 +332,16 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
       >
         {spans.length > 0 && (
           <>
+            <div className="flex justify-center p-1">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loadingEarlier}
+                onClick={() => void loadEarlier()}
+              >
+                {t("plan.agenda.earlier")}
+              </Button>
+            </div>
             <AgendaWeeks
               spans={spans}
               entries={entries}
@@ -401,7 +463,7 @@ const AgendaWeeks = React.memo(function AgendaWeeks({
           const weekSelection = selectionFor(start)
           return (
             <section key={start} className="grid gap-5">
-              <h2 className="bg-background py-2 text-sm font-semibold md:sticky md:top-0 md:z-10">
+              <h2 className="-mx-1 bg-background px-1 py-2 text-sm font-semibold md:sticky md:top-0 md:z-10">
                 {formatWeek(start, i18n.language)}
               </h2>
               {past.length > 0 && (

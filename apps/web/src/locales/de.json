@@ -1253,6 +1253,7 @@
       "actionWeek": "Woche vom {{range}}",
       "defaultTitle": "Standardansicht des Speiseplans",
       "defaultDescription": "Wähle die Ansicht, die beim Öffnen des Speiseplans angezeigt wird.",
+      "earlier": "Frühere Wochen",
       "later": "Spätere Wochen",
       "loading": "Geplante Mahlzeiten werden geladen…",
       "failed": "Die Mahlzeiten für diese Woche konnten nicht geladen werden."

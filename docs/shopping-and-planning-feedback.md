@@ -64,7 +64,7 @@ Decided and built December 12, 2026: [issue #127](https://github.com/merran-app/
 
 Decided and built December 12, 2026 ([issue #128](https://github.com/merran-app/merran/issues/128)). A shopping cycle that runs Saturday to Friday splits across two weekly screens, so **Plan** gets an **Agenda view**: consecutive weeks in one scroll, with the same day cards, **Fill the week** and week menu as **Week view**, and a default each person chooses under **Settings → Planning**.
 
-- **From this week on.** Agenda is for planning what's ahead, so it starts with this week, folds this week's earlier days away as **Week view** does, and loads later weeks two at a time as the person scrolls down. Earlier weeks stay in **Week view**, which also kept the Agenda light.
+- **From this week on.** Agenda is for planning what's ahead, so it starts with this week, folds this week's earlier days away as **Week view** does, and loads later weeks two at a time as the person scrolls down. Past weeks load only from an **Earlier weeks** button at the top, so looking back is a choice and the list never jumps while scrolling up.
 - **The same data as Week view.** It reads the plan in the same cached ranges, so a dragged or moved meal shows in its new place at once, and **Undo** puts it back, as in **Week view**.
 - **Smooth scrolling.** The week the header acts on follows the scroll, but only the header renders again for it; the cards don't.
 
