@@ -71,6 +71,8 @@ export function MealHero({
   const name = entry.recipe?.name ?? entry.note ?? ""
   const servings = servingsOf(entry)
   const minutes = entry.recipe?.totalMinutes ?? null
+  // The photo and the name open the recipe as this meal, with its side,
+  // and from the Plan page its Plan link comes back to this week.
   const recipeSearch = {
     meal: entry.id,
     ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
@@ -87,7 +89,7 @@ export function MealHero({
           <Link
             to="/recipes/$slug"
             params={{ slug: entry.recipe.slug }}
-            search={planWeek ? recipeSearch : {}}
+            search={recipeSearch}
             tabIndex={-1}
             className="block h-full"
           >
