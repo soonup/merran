@@ -91,7 +91,8 @@ function showDay(
   content: HTMLDivElement,
   root: Element,
   day: string,
-  toolbarHeight?: number
+  toolbarHeight?: number,
+  behavior: ScrollBehavior = "instant"
 ) {
   const row = content.querySelector(`[data-agenda-date="${CSS.escape(day)}"]`)
   if (!row) return false
@@ -99,7 +100,7 @@ function showDay(
   const top =
     toolbarHeight ??
     content.getBoundingClientRect().top + (heading?.offsetHeight ?? 0)
-  root.scrollTop += row.getBoundingClientRect().top - top
+  root.scrollBy({ top: row.getBoundingClientRect().top - top, behavior })
   return true
 }
 
@@ -300,8 +301,13 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
     const toolbarHeight = mobile
       ? (actionsRef.current?.offsetHeight ?? 0)
       : undefined
-    if (content && root && showDay(content, root, clock.today, toolbarHeight)) {
-      setVisibleDay(clock.today)
+    // Glide back, so it's clear which way today is, unless motion is reduced.
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? "instant"
+      : "smooth"
+    if (content && root) {
+      showDay(content, root, clock.today, toolbarHeight, behavior)
     }
   }
 
